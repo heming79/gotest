@@ -1,8 +1,14 @@
-FROM golang:1.23-alpine AS builder
+FROM ubuntu:24.04 AS builder
 
 WORKDIR /app
 
-RUN apk add --no-cache git ca-certificates
+RUN sed -i 's/archive.ubuntu.com/mirrors.aliyun.com/g' /etc/apt/sources.list && \
+    sed -i 's/security.ubuntu.com/mirrors.aliyun.com/g' /etc/apt/sources.list && \
+    apt-get update && apt-get install -y \
+    golang-go \
+    git \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 ENV GO111MODULE=on
 ENV GOPROXY=https://goproxy.cn,direct
@@ -18,9 +24,14 @@ RUN go mod tidy
 
 RUN go build -o main .
 
-FROM alpine:latest
+FROM ubuntu:24.04
 
-RUN apk --no-cache add ca-certificates tzdata
+RUN sed -i 's/archive.ubuntu.com/mirrors.aliyun.com/g' /etc/apt/sources.list && \
+    sed -i 's/security.ubuntu.com/mirrors.aliyun.com/g' /etc/apt/sources.list && \
+    apt-get update && apt-get install -y \
+    ca-certificates \
+    tzdata \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /root/
 
