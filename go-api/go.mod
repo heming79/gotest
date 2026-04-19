@@ -1,6 +1,6 @@
 module gotest-api
 
-go 1.21
+go 1.26
 
 require (
 	github.com/gin-contrib/cors v1.8.0
