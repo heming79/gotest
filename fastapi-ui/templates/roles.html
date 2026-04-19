@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if error %}
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+    {{ error }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-person-badge"></i> Roles & Permissions</h2>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Roles</h5>
+                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createRoleModal">
+                    <i class="bi bi-plus"></i> New Role
+                </button>
+            </div>
+            <div class="card-body">
+                {% for role in roles %}
+                <div class="card mb-3 border-light">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    <span class="badge bg-primary me-2">{{ role.name }}</span>
+                                </h6>
+                                <p class="text-muted small mb-2">{{ role.description }}</p>
+                                
+                                <div class="mb-2">
+                                    <strong class="small">Permissions:</strong>
+                                    <div class="mt-1">
+                                        {% if role.permissions %}
+                                            {% for perm in role.permissions %}
+                                            <span class="badge bg-secondary me-1 mb-1" style="font-size: 0.7rem;">
+                                                {{ perm.name }}
+                                            </span>
+                                            {% endfor %}
+                                        {% else %}
+                                        <span class="text-muted small">No permissions</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="btn-group-vertical">
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#assignPermModal{{ role.id }}">
+                                    <i class="bi bi-key"></i> Permissions
+                                </button>
+                                <form method="POST" action="/roles/{{ role.id }}/delete" class="d-inline" onsubmit="return confirm('Delete this role?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal fade" id="assignPermModal{{ role.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Manage Permissions for {{ role.name }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <h6>Current Permissions:</h6>
+                                {% if role.permissions %}
+                                <div class="mb-3">
+                                    {% for perm in role.permissions %}
+                                    <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
+                                        <div>
+                                            <span class="badge bg-secondary">{{ perm.name }}</span>
+                                            <small class="text-muted ms-2">{{ perm.resource }}:{{ perm.action }}</small>
+                                        </div>
+                                        <form method="POST" action="/roles/{{ role.id }}/permissions/{{ perm.name }}/delete" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-x"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <p class="text-muted mb-3">No permissions assigned</p>
+                                {% endif %}
+                                
+                                <hr>
+                                
+                                <h6>Assign New Permission:</h6>
+                                <form method="POST" action="/roles/{{ role.id }}/permissions">
+                                    <div class="input-group">
+                                        <select class="form-select" name="permission_name" required>
+                                            <option value="">Select a permission...</option>
+                                            {% for perm in permissions %}
+                                            <option value="{{ perm.name }}">
+                                                {{ perm.name }} ({{ perm.resource }}:{{ perm.action }})
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="bi bi-plus"></i>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-3">No roles defined</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Permissions</h5>
+                <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#createPermModal">
+                    <i class="bi bi-plus"></i> New Permission
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Name</th>
+                                <th>Resource</th>
+                                <th>Action</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for perm in permissions %}
+                            <tr>
+                                <td><code>{{ perm.name }}</code></td>
+                                <td><span class="badge bg-info">{{ perm.resource }}</span></td>
+                                <td><span class="badge bg-warning">{{ perm.action }}</span></td>
+                                <td><small class="text-muted">{{ perm.description }}</small></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">
+                                    No permissions defined
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card shadow-sm mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Default Data</h5>
+            </div>
+            <div class="card-body">
+                <h6>Default Roles:</h6>
+                <ul class="list-group list-group-flush mb-3">
+                    <li class="list-group-item">
+                        <strong>admin</strong> - Administrator with full access to all permissions
+                    </li>
+                    <li class="list-group-item">
+                        <strong>user</strong> - Regular user with read-only access
+                    </li>
+                </ul>
+                
+                <h6>Default Permissions:</h6>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item"><code>user:read</code> - Read user data</li>
+                    <li class="list-group-item"><code>user:write</code> - Write user data</li>
+                    <li class="list-group-item"><code>user:delete</code> - Delete user data</li>
+                    <li class="list-group-item"><code>role:read</code> - Read role data</li>
+                    <li class="list-group-item"><code>role:write</code> - Write role data</li>
+                    <li class="list-group-item"><code>role:delete</code> - Delete role data</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="createRoleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Role</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/roles">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Role Name</label>
+                        <input type="text" class="form-control" name="name" required placeholder="e.g., moderator">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2" placeholder="Describe this role's purpose"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Role</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="createPermModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Permission</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/permissions">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Permission Name</label>
+                        <input type="text" class="form-control" name="name" required placeholder="e.g., post:create">
+                        <small class="text-muted">Format: resource:action</small>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Resource</label>
+                            <input type="text" class="form-control" name="resource" required placeholder="e.g., post">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Action</label>
+                            <input type="text" class="form-control" name="action" required placeholder="e.g., create">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2" placeholder="Describe this permission"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Create Permission</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
