@@ -13,7 +13,6 @@ func main() {
 
 	log.Println("Connecting to database...")
 	database.InitDB(cfg)
-	defer database.DB.Close()
 
 	log.Println("Setting up routes...")
 	r := routes.SetupRouter(cfg)

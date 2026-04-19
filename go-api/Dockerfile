@@ -4,11 +4,19 @@ WORKDIR /app
 
 RUN apk add --no-cache git ca-certificates
 
+ENV GO111MODULE=on
+ENV GOPROXY=https://goproxy.cn,direct
+ENV GOSUMDB=off
+
+COPY go.mod ./
+
+RUN go mod download
+
 COPY . .
 
 RUN go mod tidy
 
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main .
+RUN go build -o main .
 
 FROM alpine:latest
 

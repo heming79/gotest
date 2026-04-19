@@ -1,21 +1,22 @@
 package database
 
 import (
+	"errors"
 	"log"
 
 	"gotest-api/config"
 	"gotest-api/models"
 	"gotest-api/utils"
 
-	"github.com/jinzhu/gorm"
-	_ "github.com/jinzhu/gorm/dialects/postgres"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 )
 
 var DB *gorm.DB
 
 func InitDB(cfg *config.Config) {
 	var err error
-	DB, err = gorm.Open("postgres", cfg.DatabaseURL)
+	DB, err = gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{})
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
@@ -36,7 +37,7 @@ func SeedData() {
 
 	for _, perm := range permissions {
 		var existing models.Permission
-		if DB.Where("name = ?", perm.Name).First(&existing).RecordNotFound() {
+		if err := DB.Where("name = ?", perm.Name).First(&existing).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 			DB.Create(&perm)
 		}
 	}
@@ -46,7 +47,7 @@ func SeedData() {
 
 	for _, role := range []models.Role{adminRole, userRole} {
 		var existing models.Role
-		if DB.Where("name = ?", role.Name).First(&existing).RecordNotFound() {
+		if err := DB.Where("name = ?", role.Name).First(&existing).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 			DB.Create(&role)
 		}
 	}
@@ -77,7 +78,7 @@ func SeedData() {
 	}
 
 	var existingAdmin models.User
-	if DB.Where("username = ?", "admin").First(&existingAdmin).RecordNotFound() {
+	if err := DB.Where("username = ?", "admin").First(&existingAdmin).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		if err := DB.Create(&adminUser).Error; err != nil {
 			log.Printf("Failed to create admin user: %v", err)
 			return
